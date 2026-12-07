@@ -100,7 +100,7 @@ class FirebaseLoggerFacilityTest {
     }
 
     @Test
-    fun `message arguments sent with an error are formatted when not plain values, and left out when null`() {
+    fun `message arguments sent with an error are formatted when not plain values and left out when null`() {
         val facility = FirebaseLoggerFacility(fake, LogLevel.INFO)
 
         facility.log(
@@ -113,6 +113,20 @@ class FirebaseLoggerFacilityTest {
         val props = fake.errorCalls.single().properties
         assertEquals("List(\"a\", \"b\")", props["ids"])
         assertTrue("missing" !in props)
+    }
+
+    @Test
+    fun `an argument named like the message key does not replace the message`() {
+        val facility = FirebaseLoggerFacility(fake, LogLevel.INFO)
+
+        facility.log(
+            source = "src",
+            level = LogLevel.ERROR,
+            message = LogMessage("Sync failed.", "log-message" to "detail"),
+            error = RuntimeException("oops"),
+        )
+
+        assertEquals("Sync failed.", fake.errorCalls.single().properties[FirebaseLoggerFacility.LOG_MESSAGE_KEY])
     }
 
     @Test
