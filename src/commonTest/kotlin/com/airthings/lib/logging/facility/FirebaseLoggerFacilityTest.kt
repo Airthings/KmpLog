@@ -83,18 +83,18 @@ class FirebaseLoggerFacilityTest {
     @Test
     fun `log with message and error sends the message and its arguments with the error`() {
         val facility = FirebaseLoggerFacility(fake, LogLevel.INFO)
-        facility.addProperties(mapOf("build" to 42, "serial_number" to "old"))
+        facility.addProperties(mapOf("build" to 42, "item_id" to "old"))
 
         facility.log(
             source = "src",
             level = LogLevel.ERROR,
-            message = LogMessage("Sync failed.", "serial_number" to "2950188312", "attempt" to 2),
+            message = LogMessage("Sync failed.", "item_id" to "item-42", "attempt" to 2),
             error = RuntimeException("oops"),
         )
 
         val props = fake.errorCalls.single().properties
         assertEquals("Sync failed.", props[FirebaseLoggerFacility.LOG_MESSAGE_KEY])
-        assertEquals("2950188312", props["serial_number"])
+        assertEquals("item-42", props["item_id"])
         assertEquals(2, props["attempt"])
         assertEquals(42, props["build"])
     }
@@ -136,13 +136,13 @@ class FirebaseLoggerFacilityTest {
         facility.log(
             source = "src",
             level = LogLevel.ERROR,
-            message = LogMessage("first", "serial_number" to "1"),
+            message = LogMessage("first", "item_id" to "1"),
             error = RuntimeException("first"),
         )
         facility.log(source = "src", level = LogLevel.ERROR, error = RuntimeException("second"))
 
         val props = fake.errorCalls.last().properties
-        assertNull(props["serial_number"])
+        assertNull(props["item_id"])
         assertNull(props[FirebaseLoggerFacility.LOG_MESSAGE_KEY])
         assertTrue(fake.messageCalls.single().properties.isEmpty())
     }

@@ -158,7 +158,7 @@ class FirebaseLoggerFacility(
     }
 }
 
-// The message and its arguments go with the error, so it can be found by them (a serial number, say) in Firebase.
+// The message and its arguments go with the error, so it can be found by them in Firebase.
 private fun LogMessage.withErrorProperties(properties: DefaultLoggerProperties): DefaultLoggerProperties = buildMap {
     putAll(properties)
     args.forEach { arg -> arg.value?.let { put(arg.label, it.asPropertyValue()) } }
