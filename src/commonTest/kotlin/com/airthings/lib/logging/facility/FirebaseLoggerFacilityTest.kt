@@ -81,6 +81,59 @@ class FirebaseLoggerFacilityTest {
     }
 
     @Test
+    fun `log with message and error sends the message and its arguments with the error`() {
+        val facility = FirebaseLoggerFacility(fake, LogLevel.INFO)
+        facility.addProperties(mapOf("build" to 42, "serial_number" to "old"))
+
+        facility.log(
+            source = "src",
+            level = LogLevel.ERROR,
+            message = LogMessage("Sync failed.", "serial_number" to "2950188312", "attempt" to 2),
+            error = RuntimeException("oops"),
+        )
+
+        val props = fake.errorCalls.single().properties
+        assertEquals("Sync failed.", props[FirebaseLoggerFacility.LOG_MESSAGE_KEY])
+        assertEquals("2950188312", props["serial_number"])
+        assertEquals(2, props["attempt"])
+        assertEquals(42, props["build"])
+    }
+
+    @Test
+    fun `message arguments sent with an error are formatted when not plain values, and left out when null`() {
+        val facility = FirebaseLoggerFacility(fake, LogLevel.INFO)
+
+        facility.log(
+            source = "src",
+            level = LogLevel.ERROR,
+            message = LogMessage("hi", "ids" to listOf("a", "b"), "missing" to null),
+            error = RuntimeException("oops"),
+        )
+
+        val props = fake.errorCalls.single().properties
+        assertEquals("List(\"a\", \"b\")", props["ids"])
+        assertTrue("missing" !in props)
+    }
+
+    @Test
+    fun `message arguments stay with their error`() {
+        val facility = FirebaseLoggerFacility(fake, LogLevel.INFO)
+
+        facility.log(
+            source = "src",
+            level = LogLevel.ERROR,
+            message = LogMessage("first", "serial_number" to "1"),
+            error = RuntimeException("first"),
+        )
+        facility.log(source = "src", level = LogLevel.ERROR, error = RuntimeException("second"))
+
+        val props = fake.errorCalls.last().properties
+        assertNull(props["serial_number"])
+        assertNull(props[FirebaseLoggerFacility.LOG_MESSAGE_KEY])
+        assertTrue(fake.messageCalls.single().properties.isEmpty())
+    }
+
+    @Test
     fun `log filters entries below the minimum level`() {
         val facility = FirebaseLoggerFacility(fake, LogLevel.WARNING)
 

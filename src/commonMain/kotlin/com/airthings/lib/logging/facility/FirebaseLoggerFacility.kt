@@ -20,6 +20,7 @@
 package com.airthings.lib.logging.facility
 
 import com.airthings.lib.logging.DefaultLoggerProperties
+import com.airthings.lib.logging.LogArgument
 import com.airthings.lib.logging.LogLevel
 import com.airthings.lib.logging.LogMessage
 import com.airthings.lib.logging.LoggerFacility
@@ -81,16 +82,10 @@ class FirebaseLoggerFacility(
         message: LogMessage,
         error: Throwable,
     ) {
-        log(
-            source = source,
-            level = level,
-            message = message,
-        )
-        log(
-            source = source,
-            level = level,
-            error = error,
-        )
+        withLogLevel(level) {
+            facility.log(source, level, PrinterLoggerFacility.format(level, message), it)
+            facility.log(source, level, error, message.withErrorProperties(it))
+        }
     }
 
     /**
@@ -155,7 +150,25 @@ class FirebaseLoggerFacility(
 
     companion object {
         private const val INITIAL_SET_SIZE = 10
+
+        /**
+         * The key under which an error logged with a [LogMessage] carries that message's text.
+         */
+        internal const val LOG_MESSAGE_KEY = "log_message"
     }
+}
+
+// The message and its arguments go with the error, so it can be found by them (a serial number, say) in Firebase.
+private fun LogMessage.withErrorProperties(properties: DefaultLoggerProperties): DefaultLoggerProperties = buildMap {
+    putAll(properties)
+    put(FirebaseLoggerFacility.LOG_MESSAGE_KEY, message)
+    args.forEach { arg -> arg.value?.let { put(arg.label, it.asPropertyValue()) } }
+}
+
+// Text, numbers and booleans stay as they are, so they can be searched for as they were logged.
+private fun Any.asPropertyValue(): Any = when (this) {
+    is String, is Number, is Boolean -> this
+    else -> LogArgument.formatValue(this)
 }
 
 /**
@@ -185,7 +198,9 @@ interface PlatformFirebaseLoggerFacility {
      * @param source The class or function wanting to log the message.
      * @param level The level at which to log the error.
      * @param error The error details.
-     * @param properties Additional properties to append to the log.
+     * @param properties Additional properties to append to the log. For an error logged with a [LogMessage], they
+     * also hold the message's text under [FirebaseLoggerFacility.LOG_MESSAGE_KEY] and its arguments by label, meant
+     * for this error only.
      */
     fun log(
         source: String,
